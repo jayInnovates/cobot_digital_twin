@@ -44,9 +44,11 @@ cobot_digital_twin/
 │   ├── cobot_world_velocity.sdf
 │   └── cobot_world_effort.sdf
 ├── scripts/
-│   ├── simple_bridge.py
-│   ├── start_position.sh
-│   └── start_velocity.sh
+│   ├── simple_bridge.py          # ROS2 → Gazebo command bridge
+│   ├── start_position.sh         # start scripts run Gazebo headless (gz sim -s)
+│   ├── start_velocity.sh
+│   └── start_effort.sh
+├── setup.sh                      # menu: position or velocity, starts the Gazebo server
 ├── meshes/                       # 17 STL mesh files
 └── docs/
     ├── ARCHITECTURE.md
@@ -170,6 +172,34 @@ ros2 topic pub /effort_controller/commands std_msgs/msg/Float64MultiArray "{data
 # Stop
 ros2 topic pub --once /effort_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
 ```
+
+---
+
+## 🖥️ Start Scripts and Two-Machine Setup
+
+The start scripts and `setup.sh` start Gazebo **without a window** (`gz sim -s`, server only). This lets the simulation run headless on one machine while the GUI runs somewhere else.
+
+```bash
+./scripts/start_position.sh   # or start_velocity.sh / start_effort.sh
+./setup.sh                    # menu: position or velocity (use start_effort.sh for effort)
+```
+
+To see the robot, open the GUI in another terminal:
+```bash
+gz sim -g
+```
+
+**Server on one machine, GUI on another** (for example, Ubuntu runs Gazebo and the bridge, a laptop shows the GUI):
+
+1. Connect both machines to the same local network.
+2. In every terminal on both machines (Gazebo server, bridge and GUI), set the same partition:
+   ```bash
+   export GZ_PARTITION=cobot_sim
+   ```
+3. On the server: start a mode with a start script, then run the bridge.
+4. On the GUI machine: clone this repository too and set `GZ_SIM_RESOURCE_PATH` so the meshes load, then run `gz sim -g`.
+
+If a machine has more than one network interface, also set `GZ_IP` to its address on the shared network.
 
 ---
 

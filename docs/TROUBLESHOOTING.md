@@ -35,11 +35,14 @@ python3 scripts/simple_bridge.py
 2. **Correct world loaded?**
 - Position commands → `cobot_world_position.sdf`
 - Velocity commands → `cobot_world_velocity.sdf`
+- Effort commands → `cobot_world_effort.sdf`
 
 3. **ROS2 sourced?**
 ```bash
 source /opt/ros/humble/setup.bash
 ```
+
+4. **Same `GZ_PARTITION` everywhere?** If you set `GZ_PARTITION` (for example in a two-machine setup), the Gazebo server, the bridge terminal and the GUI must all use the same value.
 
 ---
 
@@ -51,7 +54,7 @@ source /opt/ros/humble/setup.bash
 ```
 
 ### Solution
-**This is harmless!** Gripper joints are fixed in simulation. The error doesn't affect robot arm functionality.
+**This is harmless for the arm.** The Robotiq 85 gripper's finger joints are linked with `<mimic>`, and the DART physics engine doesn't support mimic constraints, so Gazebo skips them and prints this error. No controller drives the gripper, so it is visual only. The six arm joints work normally.
 
 ---
 
@@ -75,11 +78,17 @@ gz sim worlds/cobot_world_position.sdf -r
 ### Symptom
 Gazebo runs but no window appears.
 
+### Cause
+The start scripts (`scripts/start_*.sh`) and `setup.sh` run `gz sim -s`, which starts the server only. This is intended for headless or two-machine use.
+
 ### Solution
-Run with GUI flag:
+Either open the GUI in a second terminal (use the same `GZ_PARTITION` if you set one):
+```bash
+gz sim -g
+```
+or start the world with its GUI in one step:
 ```bash
 gz sim worlds/cobot_world_position.sdf -r
-# NOT: gz sim -s worlds/... (server only)
 ```
 
 ---
