@@ -11,6 +11,7 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │                                                                              │
 │    ros2 topic pub /position_controller/commands Float64MultiArray            │
 │    ros2 topic pub /velocity_controller/commands Float64MultiArray            │
+│    ros2 topic pub /effort_controller/commands   Float64MultiArray            │
 └─────────────────────────────────────┬────────────────────────────────────────┘
                                       │
                                       ▼
@@ -39,6 +40,7 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │   data[3] → /model/cobot/joint/joint4/cmd_pos    → .../cmd_vel              │
 │   data[4] → /model/cobot/joint/joint5/cmd_pos    → .../cmd_vel              │
 │   data[5] → /model/cobot/joint/joint6/cmd_pos    → .../cmd_vel              │
+│   Effort callback: same mapping → /model/cobot/joint/jointN/cmd_effort       │
 │                                                                              │
 └─────────────────────────────────────┬────────────────────────────────────────┘
                                       │
@@ -49,12 +51,12 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │  ┌─────────────────────────────────────────────────────────────────────┐    │
 │  │                         GAZEBO TOPICS                                │    │
 │  │                                                                      │    │
-│  │  /model/cobot/joint/joint1/cmd_pos (or cmd_vel)  [gz.msgs.Double]   │    │
-│  │  /model/cobot/joint/joint2/cmd_pos (or cmd_vel)  [gz.msgs.Double]   │    │
-│  │  /model/cobot/joint/joint3/cmd_pos (or cmd_vel)  [gz.msgs.Double]   │    │
-│  │  /model/cobot/joint/joint4/cmd_pos (or cmd_vel)  [gz.msgs.Double]   │    │
-│  │  /model/cobot/joint/joint5/cmd_pos (or cmd_vel)  [gz.msgs.Double]   │    │
-│  │  /model/cobot/joint/joint6/cmd_pos (or cmd_vel)  [gz.msgs.Double]   │    │
+│  │  /model/cobot/joint/joint1/cmd_pos | cmd_vel | cmd_effort [Double]  │    │
+│  │  /model/cobot/joint/joint2/cmd_pos | cmd_vel | cmd_effort [Double]  │    │
+│  │  /model/cobot/joint/joint3/cmd_pos | cmd_vel | cmd_effort [Double]  │    │
+│  │  /model/cobot/joint/joint4/cmd_pos | cmd_vel | cmd_effort [Double]  │    │
+│  │  /model/cobot/joint/joint5/cmd_pos | cmd_vel | cmd_effort [Double]  │    │
+│  │  /model/cobot/joint/joint6/cmd_pos | cmd_vel | cmd_effort [Double]  │    │
 │  └──────────────────────────────────┬──────────────────────────────────┘    │
 │                                     │                                        │
 │                                     ▼                                        │
@@ -75,15 +77,22 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │  │  │ - Subscribes to: /model/cobot/joint/jointN/cmd_vel         │     │    │
 │  │  │ - Control: Direct velocity (NO PID, NO kinematics)         │     │    │
 │  │  └────────────────────────────────────────────────────────────┘     │    │
+│  │                                                                      │    │
+│  │  EFFORT MODE (heal_robot_effort.sdf):                               │    │
+│  │  ┌────────────────────────────────────────────────────────────┐     │    │
+│  │  │ JointController (x6) with use_force_commands=true          │     │    │
+│  │  │ - Subscribes to: /model/cobot/joint/jointN/cmd_effort      │     │    │
+│  │  │ - Control: Direct torque (NO gravity compensation)         │     │    │
+│  │  └────────────────────────────────────────────────────────────┘     │    │
 │  └──────────────────────────────────┬──────────────────────────────────┘    │
 │                                     │                                        │
 │                                     ▼                                        │
 │  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                      PHYSICS ENGINE (DART/ODE)                       │    │
+│  │                      PHYSICS ENGINE (DART)                           │    │
 │  │                                                                      │    │
 │  │  - Timestep: 1ms (0.001s)                                           │    │
 │  │  - Real-time factor: 1.0                                            │    │
-│  │  - Physics type: ODE                                                │    │
+│  │  - Engine: DART (Gazebo Harmonic default)                           │    │
 │  └──────────────────────────────────┬──────────────────────────────────┘    │
 │                                     │                                        │
 │                                     ▼                                        │
@@ -91,7 +100,7 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │  │                         ROBOT MODEL                                  │    │
 │  │                                                                      │    │
 │  │  - 6 DOF Robotic Arm (joint1 - joint6)                              │    │
-│  │  - Robotiq 85 Gripper (fixed joints for simulation)                 │    │
+│  │  - Robotiq 85 Gripper (mimic joints, visual only)                   │    │
 │  │  - 13 Links, 12 Joints                                              │    │
 │  │  - 17 STL Meshes for visualization                                  │    │
 │  └─────────────────────────────────────────────────────────────────────┘    │
@@ -145,6 +154,11 @@ cobot_world_velocity.sdf       heal_robot_velocity.sdf     meshes/*.STL
         │                              │                        │
         └─── includes ────────────────▶│                        │
                                        └─── references ────────▶│
+
+cobot_world_effort.sdf         heal_robot_effort.sdf       meshes/*.STL
+        │                              │                        │
+        └─── includes ────────────────▶│                        │
+                                       └─── references ────────▶│
 ```
 
 ---
@@ -173,6 +187,16 @@ cobot_world_velocity.sdf       heal_robot_velocity.sdf     meshes/*.STL
 </plugin>
 ```
 
+### JointController (Effort Mode)
+```xml
+<plugin filename="gz-sim-joint-controller-system" 
+        name="gz::sim::systems::JointController">
+    <joint_name>joint1</joint_name>
+    <topic>/model/cobot/joint/joint1/cmd_effort</topic>
+    <use_force_commands>true</use_force_commands>
+</plugin>
+```
+
 ---
 
 ## 🌍 World Configuration
@@ -182,6 +206,8 @@ cobot_world_velocity.sdf       heal_robot_velocity.sdf     meshes/*.STL
     <real_time_factor>1.0</real_time_factor>
 </physics>
 ```
+
+**Physics engine:** Gazebo Harmonic uses DART by default. The `type="ode"` attribute is a Gazebo Classic setting and does not choose the engine here; the engine is chosen by the Physics system's `<engine>` tag or `gz sim --physics-engine`. These worlds set neither, so they run on DART.
 
 ### Scene Elements
 
@@ -198,13 +224,14 @@ cobot_world_velocity.sdf       heal_robot_velocity.sdf     meshes/*.STL
 
 ### Why Separate World Files?
 
-**Problem:** Having both Position and Velocity controllers in same robot causes overriding.
+**Problem:** Having more than one controller on the same joint causes overriding.
 
-Position controller uses PID → continuously applies effort → overrides velocity commands.
+Position controller uses PID → continuously applies effort → overrides velocity or effort commands.
 
-**Solution:** Create separate SDF files:
+**Solution:** Create separate SDF files, one controller type per file:
 - `heal_robot_position.sdf` - Only JointPositionController (x6)
-- `heal_robot_velocity.sdf` - Only JointController (x6)
+- `heal_robot_velocity.sdf` - Only JointController (x6), velocity commands
+- `heal_robot_effort.sdf` - Only JointController (x6), force commands
 
 ### Why Custom Bridge Instead of ros_gz_bridge?
 
@@ -215,8 +242,8 @@ Position controller uses PID → continuously applies effort → overrides veloc
 - Easy to understand and modify
 - Matches real robot interface
 
-### Why Fixed Gripper Joints?
+### Why Is the Gripper Visual Only?
 
-**Problem:** DART physics doesn't support mimic constraints (Robotiq gripper uses mimic joints).
+**Problem:** DART physics doesn't support mimic constraints, and the Robotiq 85 gripper's finger joints are linked with `<mimic>`.
 
-**Solution:** Convert gripper joints to fixed type - gripper stays in default pose but no physics errors.
+**Current state:** The six gripper joints are still revolute joints with `<mimic>` tags. Gazebo skips the mimic constraints and prints a mimic constraint error at startup. No controller drives the gripper, so it is visual only. The arm joints are not affected.

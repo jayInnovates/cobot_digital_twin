@@ -84,17 +84,17 @@ cd cobot_digital_twin
 ```bash
 # Check all files present
 echo "Meshes: $(ls meshes/*.STL | wc -l) (should be 17)"
-echo "Robots: $(ls robots/*.sdf | wc -l) (should be 2)"
-echo "Worlds: $(ls worlds/*.sdf | wc -l) (should be 2)"
-echo "Scripts: $(ls scripts/*.py scripts/*.sh | wc -l) (should be 3)"
+echo "Robots: $(ls robots/*.sdf | wc -l) (should be 3)"
+echo "Worlds: $(ls worlds/*.sdf | wc -l) (should be 3)"
+echo "Scripts: $(ls scripts/*.py scripts/*.sh | wc -l) (should be 4)"
 ```
 
 Expected output:
 ```
 Meshes: 17 (should be 17)
-Robots: 2 (should be 2)
-Worlds: 2 (should be 2)
-Scripts: 3 (should be 3)
+Robots: 3 (should be 3)
+Worlds: 3 (should be 3)
+Scripts: 4 (should be 4)
 ```
 
 ---
@@ -109,6 +109,8 @@ gz sim worlds/cobot_world_position.sdf -r
 ```
 
 ✅ **Success:** Gazebo GUI opens with robot visible on table
+
+> The start scripts and `setup.sh` run Gazebo server-only (`gz sim -s`), so they open no window. Use the command above for this test, or open the GUI separately with `gz sim -g`.
 
 ### Test 2: Bridge Runs
 
