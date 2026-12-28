@@ -73,7 +73,7 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │  │                                                                      │    │
 │  │  VELOCITY MODE (heal_robot_velocity.sdf):                           │    │
 │  │  ┌────────────────────────────────────────────────────────────┐     │    │
-│  │  │ JointController (x6) with use_velocity_commands=true       │     │    │
+│  │  │ JointController (x6), default velocity mode                │     │    │
 │  │  │ - Subscribes to: /model/cobot/joint/jointN/cmd_vel         │     │    │
 │  │  │ - Control: Direct velocity (NO PID, NO kinematics)         │     │    │
 │  │  └────────────────────────────────────────────────────────────┘     │    │
@@ -82,7 +82,7 @@ Detailed technical documentation of the Cobot Synchro 5 Digital Twin.
 │  │  ┌────────────────────────────────────────────────────────────┐     │    │
 │  │  │ JointController (x6) with use_force_commands=true          │     │    │
 │  │  │ - Subscribes to: /model/cobot/joint/jointN/cmd_effort      │     │    │
-│  │  │ - Control: Direct torque (NO gravity compensation)         │     │    │
+│  │  │ - Control: torque = cmd − joint velocity (P = 1)           │     │    │
 │  │  └────────────────────────────────────────────────────────────┘     │    │
 │  └──────────────────────────────────┬──────────────────────────────────┘    │
 │                                     │                                        │
@@ -187,6 +187,8 @@ cobot_world_effort.sdf         heal_robot_effort.sdf       meshes/*.STL
 </plugin>
 ```
 
+`use_velocity_commands` is not a `JointController` parameter, so Gazebo ignores it. Velocity mode is the plugin's default: it sets the joint velocity to the commanded value directly.
+
 ### JointController (Effort Mode)
 ```xml
 <plugin filename="gz-sim-joint-controller-system" 
@@ -196,6 +198,8 @@ cobot_world_effort.sdf         heal_robot_effort.sdf       meshes/*.STL
     <use_force_commands>true</use_force_commands>
 </plugin>
 ```
+
+In force mode, `JointController` treats the command as a target velocity and runs a velocity PID to compute the joint torque. With the default gains (P = 1, I = 0, D = 0, output ±1000) this gives `torque = command − joint velocity`: close to a torque command when the joint is slow, plus 1 Nm·s/rad of damping. A pure torque command would use the `ApplyJointForce` system (`/model/<model>/joint/<joint>/cmd_force`).
 
 ---
 

@@ -16,14 +16,14 @@ This digital twin implements **TRUE** control modes matching the real Synchro 5 
 |------------|--------------|-------------|
 | **Position** | position → PID → effort | Joint position control with PID feedback |
 | **Velocity** | velocity → direct | Direct velocity control (NO kinematics conversion) |
-| **Effort** | effort → direct | Direct torque control (NO gravity compensation) |
+| **Effort** | command → JointController force mode → torque | Torque = command − joint velocity (NO gravity compensation) |
 
 ### ✨ Key Features
 
 - ✅ **Three Control Modes** - Position, Velocity, and Effort
 - ✅ **No Controller Overriding** - Separate world files for each control mode
 - ✅ **Direct Velocity Control** - Not through inverse kinematics
-- ✅ **Direct Effort Control** - Raw torque commands without gravity compensation
+- ✅ **Effort Control** - Torque-level commands without gravity compensation (see How Effort Mode Works below)
 - ✅ **ROS2 Topic Bridging** - Standard Float64MultiArray interface
 - ✅ **Same Interface as Real Robot** - Easy to switch between simulation and hardware
 
@@ -203,13 +203,29 @@ If a machine has more than one network interface, also set `GZ_IP` to its addres
 
 ---
 
+## ⚙️ How Effort Mode Works
+
+Effort mode uses Gazebo's `JointController` with `<use_force_commands>true</use_force_commands>`. In this mode the plugin treats the incoming number as a **target velocity** and runs a PID on the velocity error to produce the joint torque. No gains are set in `heal_robot_effort.sdf`, so the defaults apply (P = 1, I = 0, D = 0, output limited to ±1000):
+
+```
+torque = 1 × (command − joint velocity)
+```
+
+When the joint is nearly still, the torque is close to the command, so the command behaves like a torque in Nm with 1 Nm·s/rad of damping added. Nothing cancels gravity, so the arm falls unless the command supplies the holding torque.
+
+For a pure torque command, Gazebo's `ApplyJointForce` system applies the value directly (topic `/model/<model>/joint/<joint>/cmd_force`).
+
+The velocity robot file sets `<use_velocity_commands>`, which `JointController` does not read; velocity mode is its default, so the joints still receive the commanded velocity directly.
+
+---
+
 ## 🔌 ROS2 Topics
 
 | Topic | Message Type | Description |
 |-------|--------------|-------------|
 | `/position_controller/commands` | `Float64MultiArray` | 6 joint positions (radians) |
 | `/velocity_controller/commands` | `Float64MultiArray` | 6 joint velocities (rad/s) |
-| `/effort_controller/commands` | `Float64MultiArray` | 6 joint torques (Nm) |
+| `/effort_controller/commands` | `Float64MultiArray` | 6 effort commands (≈ Nm when the joint is slow) |
 
 ### Joint Order (Array Index)
 
@@ -228,7 +244,7 @@ If a machine has more than one network interface, also set `GZ_IP` to its addres
 ```
 Position Mode:  command → PID Controller → effort → joint
 Velocity Mode:  command → direct velocity → joint
-Effort Mode:    command → direct torque → joint (NO gravity comp)
+Effort Mode:    command → torque = command − joint velocity → joint (NO gravity comp)
 ```
 
 ---
